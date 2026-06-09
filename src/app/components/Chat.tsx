@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 type Msg = { id: number; from: 'user' | 'bot'; text: string; payload?: any };
 
@@ -9,6 +9,7 @@ export default function Chat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(true);
 
   function pushMessage(msg: Msg) {
     setMessages((m) => [...m, msg]);
@@ -17,7 +18,7 @@ export default function Chat() {
   async function handleSend() {
     if (!input.trim()) return;
     setError(null);
-    const userMsg: Msg = { id: Date.now(), from: 'user', text: input };
+    const userMsg: Msg = { id: Date.now(), from: 'user', text: input.trim() };
     pushMessage(userMsg);
     setInput('');
     setLoading(true);
@@ -43,14 +44,45 @@ export default function Chat() {
     setError(null);
   }
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('bc_theme');
+      if (saved === 'dark') setIsDark(true);
+      else if (saved === 'light') setIsDark(false);
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) setIsDark(true);
+      else setIsDark(false);
+    } catch (e) {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = document.querySelector('.chat-container');
+    if (!el) return;
+    el.classList.toggle('dark-mode', isDark);
+    el.classList.toggle('light-mode', !isDark);
+    try { localStorage.setItem('bc_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+  }, [isDark]);
+
   return (
-    <div className="chat-container dark-mode w-full p-6">
+    <div className="chat-container h-full w-full p-6">
       <div className="chat-card">
-        <div className="chat-header">
-          <div className="avatar avatar-bot">BD</div>
+        <div className="chat-header" style={{justifyContent: 'space-between', width: '100%'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+            <div className="avatar avatar-bot">BD</div>
+            <div>
+              <div className="chat-title">Business Chat Dashboard</div>
+              <div className="chat-subtitle">Ask queries about subscriptions, tasks and receivables</div>
+            </div>
+          </div>
           <div>
-            <div className="chat-title">Business Chat Dashboard</div>
-            <div className="chat-subtitle">Ask queries about subscriptions, tasks and receivables</div>
+            <button
+              onClick={() => setIsDark((v) => !v)}
+              className="btn btn-muted"
+              aria-label="Toggle theme"
+            >
+              {isDark ? 'Switch to Light' : 'Switch to Dark'}
+            </button>
           </div>
         </div>
         <div className="chat-scroll mb-3">

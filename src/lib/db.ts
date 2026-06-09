@@ -15,8 +15,8 @@ function toISO(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-export async function getSubscriptions(options?: { company?: string; withinDays?: number; today?: boolean; month?: boolean }) {
-    if (!supabase) return getSubscriptionsMemory(options);
+export async function getSubscriptions(options?: { company?: string; withinDays?: number; today?: boolean; month?: boolean; status?: string; endBefore?: string; endOn?: string; endAfter?: string }) {
+  if (!supabase) return getSubscriptionsMemory(options);
 
   const now = new Date();
   let query = supabase.from('subscriptions').select('*');
@@ -33,6 +33,25 @@ export async function getSubscriptions(options?: { company?: string; withinDays?
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     query = query.gte('end_date', toISO(start)).lte('end_date', toISO(end));
+  }
+  if (options?.endBefore) {
+    query = query.lt('end_date', options.endBefore);
+  }
+  if (options?.endOn) {
+    query = query.eq('end_date', options.endOn);
+  }
+  if (options?.endAfter) {
+    query = query.gt('end_date', options.endAfter);
+  }
+  if (options?.status) {
+    const st = options.status.toLowerCase();
+    if (st === 'expired') {
+      // include rows explicitly marked Expired OR with end_date before today
+      const todayStr = toISO(now);
+      query = query.or(`status.eq.Expired,end_date.lt.${todayStr}`);
+    } else {
+      query = query.eq('status', options.status);
+    }
   }
 
   const { data, error } = await query;

@@ -1,5 +1,5 @@
 export type ChatPlan = {
-  subscriptions?: { company?: string; withinDays?: number; today?: boolean; month?: boolean; status?: string } | null;
+  subscriptions?: { company?: string; withinDays?: number; today?: boolean; month?: boolean; status?: string; endBefore?: string; endOn?: string; endAfter?: string } | null;
   tasks?: { today?: boolean; highPriority?: boolean; overdue?: boolean; status?: string } | null;
   receivables?: { today?: boolean; promisedToday?: boolean; status?: string } | null;
   summary?: boolean;
@@ -29,6 +29,14 @@ export function parseMessage(message: string): ChatPlan {
     }
     if (text.includes('expired')) plan.subscriptions.status = 'Expired';
     if (text.includes('active')) plan.subscriptions.status = 'Active';
+
+    // explicit date queries: "before 2026-06-12" or "ending on 2026-06-12"
+    const beforeMatch = text.match(/before\s+(\d{4}-\d{2}-\d{2})/);
+    if (beforeMatch) plan.subscriptions.endBefore = beforeMatch[1];
+    const onMatch = text.match(/(?:on|ending on|end on|ends on)\s+(\d{4}-\d{2}-\d{2})/);
+    if (onMatch) plan.subscriptions.endOn = onMatch[1];
+    const afterMatch = text.match(/(?:after|ending after|end after|ends after)\s+(\d{4}-\d{2}-\d{2})/);
+    if (afterMatch) plan.subscriptions.endAfter = afterMatch[1];
   }
 
   // Tasks

@@ -57,11 +57,38 @@ function isSameDay(d1: Date, d2: Date) {
   return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
 }
 
-export function getSubscriptions(options?: { company?: string; withinDays?: number; today?: boolean; month?: boolean }) {
+export function getSubscriptions(options?: { company?: string; withinDays?: number; today?: boolean; month?: boolean; status?: string; endBefore?: string; endOn?: string; endAfter?: string }) {
   const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
   return subscriptions.filter((s) => {
     if (options?.company && s.company.toLowerCase() !== options.company.toLowerCase()) return false;
     const end = parseISO(s.end_date);
+
+    // status filter: support explicit status or 'expired' semantic (end_date < today)
+    if (options?.status) {
+      const st = options.status.toLowerCase();
+      if (st === 'expired') {
+        // include items explicitly marked Expired OR whose end date is before today
+        if (s.status.toLowerCase() === 'expired') return true;
+        return end.getTime() < todayStart.getTime();
+      }
+      if (s.status.toLowerCase() !== st) return false;
+    }
+
+    if (options?.endBefore) {
+      const beforeDate = parseISO(options.endBefore);
+      if (!(end.getTime() < beforeDate.getTime())) return false;
+    }
+    if (options?.endOn) {
+      const onDate = parseISO(options.endOn);
+      if (!isSameDay(end, onDate)) return false;
+    }
+    if (options?.endAfter) {
+      const afterDate = parseISO(options.endAfter);
+      if (!(end.getTime() > afterDate.getTime())) return false;
+    }
+
     if (options?.today) {
       return isSameDay(end, now);
     }
