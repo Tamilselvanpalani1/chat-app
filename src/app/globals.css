@@ -249,12 +249,21 @@ body {
 }
 
 @media (max-width: 480px) {
-  .chat-scroll { height: 300px; padding: 12px; }
+  html, body { margin: 0; padding: 0; }
+  .chat-container { padding: 0 !important; max-width: 100vw !important; margin: 0; }
+  .chat-card { padding: 12px; border-radius: 0; margin: 0; width: 100vw; box-shadow: none; border-left: none; border-right: none; }
+  .chat-scroll { height: calc(100vh - 160px); padding: 10px; border-radius: 0; }
   .chat-title { font-size: 15px; }
   .chat-subtitle { font-size: 11px; }
   .bubble { padding: 8px 10px; }
   .payload-card { padding: 10px; }
   .table td { font-size: 13px; }
+
+  /* ensure controls stretch edge-to-edge with safe-area insets */
+  .chat-controls { flex-direction: column; gap: 8px; padding: 12px; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  .chat-input { width: 100%; border-radius: 8px; }
+  .btn { width: 100%; }
+  .avatar { display: none; }
 }
 
 /* Tablet-specific improvements (landscape/tablet sizes) */
